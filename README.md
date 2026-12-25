@@ -1,0 +1,65 @@
+# vomiter
+
+基于 `yt-dlp`、`ffmpeg` 与 `faster-whisper` 的 Python 字幕生成命令行工具。
+
+## 功能特性
+
+1. **自动区分下载**：支持 YouTube、Bilibili（使用 `yt-dlp` 提取最佳音轨）以及普通 HTTP/HTTPS 直链下载，也支持直接传入本地媒体文件路径。
+2. **自动格式转换**：通过 `ffprobe` 探测媒体格式，对 Whisper 无法直接输入的视频或非标准音频格式，使用 `ffmpeg` 转为 `16kHz` 单声道 WAV。
+3. **Word-Level 字幕生成**：使用 `faster-whisper`（CPU `int8` 量化，默认 `medium` 模型）生成词级时间戳字幕，输出毫秒（ms）级 JSON，格式对齐 `1.json`。
+4. **回调文件上传**：支持传入 `--callback` 地址，字幕生成完成后通过 `multipart/form-data` 自动上传 JSON 文件，并内置失败重试机制。
+
+## 环境要求
+
+- Python `3.10` ~ `3.13`（推荐 `3.11` 或 `3.12`）
+- 系统已安装 `ffmpeg` 和 `ffprobe`
+
+## 安装
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+```
+
+## 使用示例
+
+```bash
+# 1. 下载 YouTube / Bilibili 视频并生成字幕
+vomiter run "https://www.youtube.com/watch?v=xxxxxxxxxxx" -o subtitle.json
+
+# 2. 下载普通直链媒体，生成字幕并上传到 callback 地址
+vomiter run "https://example.com/audio.mp4" \
+  -o subtitle.json \
+  --callback "https://api.example.com/upload/subtitle" \
+  --callback-field file \
+  --callback-header "Authorization: Bearer YOUR_TOKEN"
+
+# 3. 指定语言和模型
+vomiter run "https://www.bilibili.com/video/BVxxxxxxxxxx" \
+  -o subtitle.json \
+  --model medium \
+  --language zh
+```
+
+## 常用参数
+
+| 参数 | 说明 | 默认值 |
+| --- | --- | --- |
+| `SOURCE` | 媒体 URL（YouTube / Bilibili / 普通直链）或本地文件路径 | 必填 |
+| `-o, --output` | 输出字幕 JSON 文件路径 | `subtitle.json` |
+| `-c, --callback` | 字幕生成完成后的文件上传地址 | 无 |
+| `--callback-field` | 上传文件时的表单字段名 | `file` |
+| `--callback-header` | 回调请求头（`Key: Value`，可多次传入） | 无 |
+| `-m, --model` | Whisper 模型名（`tiny`/`base`/`small`/`medium`/`large-v3` 等） | `medium` |
+| `-l, --language` | 语言代码（如 `zh`、`en`），留空则自动检测 | 自动 |
+| `--download-mode` | 下载策略：`auto` / `yt-dlp` / `direct` | `auto` |
+| `--cookies` | 传给 `yt-dlp` 的 cookies 文件路径 | 无 |
+| `--force-convert` | 强制通过 `ffmpeg` 转换为 16kHz 单声道 WAV | `false` |
+| `--keep-temp` | 保留临时下载和转码文件 | `false` |
+
+## 测试
+
+```bash
+pytest
+```
