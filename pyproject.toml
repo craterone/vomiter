@@ -9,6 +9,7 @@ description = "基于 yt-dlp、ffmpeg 和 faster-whisper 的媒体下载与 word
 readme = "README.md"
 requires-python = ">=3.10,<3.14"
 dependencies = [
+    "av>=11,<19",
     "faster-whisper>=1.1.0",
     "httpx>=0.27.0",
     "pydantic>=2.7.0",
