@@ -8,6 +8,7 @@ from typing import Optional
 
 import typer
 
+from vomiter.background import launch_background_job
 from vomiter.config import Settings
 from vomiter.models import DownloadMode
 from vomiter.pipeline import run_pipeline
@@ -133,6 +134,17 @@ def run_command(
         "--keep-temp",
         help="保留临时下载和转码目录以便排查。",
     ),
+    background: bool = typer.Option(
+        False,
+        "--background",
+        "-b",
+        help="以后台独立子进程方式运行任务，命令立即返回。",
+    ),
+    log_file: Optional[Path] = typer.Option(
+        None,
+        "--log-file",
+        help="后台运行时的日志输出文件路径（仅在 --background 时生效，默认自动生成）。",
+    ),
     verbose: bool = typer.Option(
         False,
         "--verbose",
@@ -141,7 +153,6 @@ def run_command(
     ),
 ) -> None:
     """下载媒体、按需转码、生成 word-level 字幕 JSON，并可选上传至 callback 地址。"""
-    _configure_logging(verbose=verbose)
     headers = _parse_headers(callback_header)
 
     settings = Settings()
@@ -153,6 +164,40 @@ def run_command(
         settings.whisper_vad_filter = vad_filter
     if callback_progress_interval is not None:
         settings.callback_progress_interval = callback_progress_interval
+
+    if background:
+        try:
+            job = launch_background_job(
+                source=source,
+                output_path=output,
+                settings=settings,
+                log_file=log_file,
+                callback_url=callback,
+                callback_field=callback_field,
+                callback_headers=callback_header or None,
+                callback_progress=callback_progress,
+                callback_progress_interval=callback_progress_interval,
+                model=model,
+                language=language,
+                download_mode=download_mode,
+                cookies=cookies,
+                force_convert=force_convert,
+                cpu_threads=cpu_threads,
+                beam_size=beam_size,
+                vad_filter=vad_filter,
+                keep_temp=keep_temp,
+                verbose=verbose,
+            )
+        except Exception as exc:
+            typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)
+            raise typer.Exit(code=1) from exc
+
+        typer.secho(f"后台任务已启动 (PID: {job.pid})", fg=typer.colors.GREEN)
+        typer.echo(f"输出文件: {job.output_path}")
+        typer.echo(f"日志文件: {job.log_path}")
+        return
+
+    _configure_logging(verbose=verbose)
 
     try:
         result = run_pipeline(

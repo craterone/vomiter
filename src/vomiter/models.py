@@ -96,3 +96,12 @@ class PipelineResult(BaseModel):
     detected_language: Optional[str] = Field(default=None, description="识别到的语言代码")
     converted: bool = Field(default=False, description="是否触发了 ffmpeg 转码")
     callback: Optional[CallbackResult] = Field(default=None, description="回调上传结果")
+
+
+class BackgroundJobResult(BaseModel):
+    """后台任务启动结果。"""
+
+    pid: int = Field(..., gt=0, description="后台子进程 PID")
+    output_path: Path = Field(..., description="预计输出的字幕 JSON 文件路径")
+    log_path: Path = Field(..., description="后台任务日志文件路径")
+    command: list[str] = Field(default_factory=list, description="实际执行的子进程命令")

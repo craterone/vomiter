@@ -17,6 +17,14 @@ def _default_models_dir() -> Path:
     return Path.cwd() / "models"
 
 
+def _default_logs_dir() -> Path:
+    """获取默认后台日志目录：优先指向项目根目录下的 logs 目录。"""
+    candidate_root = Path(__file__).resolve().parents[2]
+    if (candidate_root / "pyproject.toml").is_file():
+        return candidate_root / "logs"
+    return Path.cwd() / "logs"
+
+
 class Settings(BaseSettings):
     """vomiter 运行时配置，支持通过 VOMITER_* 环境变量或 .env 文件覆盖。"""
 
@@ -69,4 +77,10 @@ class Settings(BaseSettings):
         default=2.0,
         ge=0,
         description="同阶段进度回调最小发送间隔（秒）",
+    )
+
+    # 后台运行配置
+    background_log_dir: Path = Field(
+        default_factory=_default_logs_dir,
+        description="后台运行默认日志目录，默认存放在项目根目录的 logs 目录",
     )

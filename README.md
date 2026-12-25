@@ -8,6 +8,7 @@
 2. **自动格式转换**：通过 `ffprobe` 探测媒体格式，对 Whisper 无法直接输入的视频或非标准音频格式，使用 `ffmpeg` 转为 `16kHz` 单声道 WAV。
 3. **Word-Level 字幕生成**：使用 `faster-whisper`（CPU `int8` 量化，默认 `medium` 模型）生成词级时间戳字幕，输出毫秒（ms）级 JSON，格式对齐 `1.json`。
 4. **回调进度通知与文件上传**：支持传入 `--callback` 地址，运行期间向同一 URL 发送 `application/json` 进度通知（下载、转码、转录、上传、完成/失败），字幕生成完成后通过 `multipart/form-data` 自动上传 JSON 文件，并内置失败重试机制。
+5. **后台运行**：支持通过 `-b` / `--background` 以独立子进程方式在后台执行任务，命令立即返回 PID 与日志路径，并通过 `--log-file` 自定义日志输出位置。
 
 ## 环境要求
 
@@ -40,6 +41,13 @@ vomiter run "https://www.bilibili.com/video/BVxxxxxxxxxx" \
   -o subtitle.json \
   --model medium \
   --language zh
+
+# 4. 后台运行（立即返回 PID 与日志路径，可选自定义 --log-file）
+vomiter run "https://example.com/audio.mp4" \
+  -o subtitle.json \
+  --callback "https://api.example.com/upload/subtitle" \
+  --background \
+  --log-file ./logs/job.log
 ```
 
 ## 常用参数
@@ -59,6 +67,8 @@ vomiter run "https://www.bilibili.com/video/BVxxxxxxxxxx" \
 | `--cookies` | 传给 `yt-dlp` 的 cookies 文件路径 | 无 |
 | `--force-convert` | 强制通过 `ffmpeg` 转换为 16kHz 单声道 WAV | `false` |
 | `--keep-temp` | 保留临时下载和转码文件 | `false` |
+| `-b, --background` | 以后台独立子进程方式运行任务，命令立即返回 | `false` |
+| `--log-file` | 后台运行时的日志输出路径（仅在 `--background` 时生效） | 自动生成 |
 
 ## 测试
 

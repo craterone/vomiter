@@ -31,3 +31,6 @@ output/
 
 # 模型缓存目录
 models/
+
+# 后台任务日志目录
+logs/
