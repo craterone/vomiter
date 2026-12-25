@@ -7,7 +7,7 @@
 1. **自动区分下载**：支持 YouTube、Bilibili（使用 `yt-dlp` 提取最佳音轨）以及普通 HTTP/HTTPS 直链下载，也支持直接传入本地媒体文件路径。
 2. **自动格式转换**：通过 `ffprobe` 探测媒体格式，对 Whisper 无法直接输入的视频或非标准音频格式，使用 `ffmpeg` 转为 `16kHz` 单声道 WAV。
 3. **Word-Level 字幕生成**：使用 `faster-whisper`（CPU `int8` 量化，默认 `medium` 模型）生成词级时间戳字幕，输出毫秒（ms）级 JSON，格式对齐 `1.json`。
-4. **回调文件上传**：支持传入 `--callback` 地址，字幕生成完成后通过 `multipart/form-data` 自动上传 JSON 文件，并内置失败重试机制。
+4. **回调进度通知与文件上传**：支持传入 `--callback` 地址，运行期间向同一 URL 发送 `application/json` 进度通知（下载、转码、转录、上传、完成/失败），字幕生成完成后通过 `multipart/form-data` 自动上传 JSON 文件，并内置失败重试机制。
 
 ## 环境要求
 
@@ -48,9 +48,11 @@ vomiter run "https://www.bilibili.com/video/BVxxxxxxxxxx" \
 | --- | --- | --- |
 | `SOURCE` | 媒体 URL（YouTube / Bilibili / 普通直链）或本地文件路径 | 必填 |
 | `-o, --output` | 输出字幕 JSON 文件路径 | `subtitle.json` |
-| `-c, --callback` | 字幕生成完成后的文件上传地址 | 无 |
+| `-c, --callback` | 回调 URL（运行期推送 JSON 进度，完成后以 `multipart/form-data` 上传文件） | 无 |
 | `--callback-field` | 上传文件时的表单字段名 | `file` |
 | `--callback-header` | 回调请求头（`Key: Value`，可多次传入） | 无 |
+| `--callback-progress/--no-callback-progress` | 是否在配置 `--callback` 时推送 JSON 进度通知 | `true` |
+| `--callback-progress-interval` | 同阶段进度通知最小发送间隔（秒） | `2.0` |
 | `-m, --model` | Whisper 模型名（`tiny`/`base`/`small`/`medium`/`large-v3` 等） | `medium` |
 | `-l, --language` | 语言代码（如 `zh`、`en`），留空则自动检测 | 自动 |
 | `--download-mode` | 下载策略：`auto` / `yt-dlp` / `direct` | `auto` |

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from enum import Enum
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
@@ -15,6 +15,34 @@ class DownloadMode(str, Enum):
     AUTO = "auto"
     YT_DLP = "yt-dlp"
     DIRECT = "direct"
+
+
+class PipelineStage(str, Enum):
+    """流水线执行阶段。"""
+
+    DOWNLOADING = "downloading"
+    CONVERTING = "converting"
+    TRANSCRIBING = "transcribing"
+    UPLOADING = "uploading"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+
+class ProgressEvent(BaseModel):
+    """回调进度通知负载（application/json）。"""
+
+    event: str = Field(default="progress", description="事件类型，固定为 progress")
+    stage: PipelineStage = Field(..., description="当前执行阶段")
+    status: str = Field(default="running", description="任务状态：running / completed / failed")
+    progress: float = Field(..., ge=0.0, le=100.0, description="整体进度百分比（0-100）")
+    stage_progress: Optional[float] = Field(
+        default=None,
+        ge=0.0,
+        le=100.0,
+        description="当前阶段进度百分比（0-100）",
+    )
+    message: str = Field(default="", description="当前阶段状态描述")
+    detail: Optional[dict[str, Any]] = Field(default=None, description="附加进度明细")
 
 
 class SubtitleToken(BaseModel):

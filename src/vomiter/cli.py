@@ -61,7 +61,7 @@ def run_command(
         None,
         "--callback",
         "-c",
-        help="字幕生成完成后，以文件形式上传的目标回调 URL。",
+        help="回调 URL：运行期间推送 JSON 进度通知，完成后以 multipart/form-data 上传字幕文件。",
     ),
     callback_field: Optional[str] = typer.Option(
         None,
@@ -72,6 +72,17 @@ def run_command(
         [],
         "--callback-header",
         help="回调自定义请求头（格式 'Key: Value'，可多次传入）。",
+    ),
+    callback_progress: bool = typer.Option(
+        True,
+        "--callback-progress/--no-callback-progress",
+        help="配置 --callback 时是否推送 JSON 进度通知（默认开启）。",
+    ),
+    callback_progress_interval: Optional[float] = typer.Option(
+        None,
+        "--callback-progress-interval",
+        min=0.0,
+        help="同阶段进度回调最小发送间隔（秒，默认 2.0）。",
     ),
     model: Optional[str] = typer.Option(
         None,
@@ -140,6 +151,8 @@ def run_command(
         settings.whisper_beam_size = beam_size
     if vad_filter is not None:
         settings.whisper_vad_filter = vad_filter
+    if callback_progress_interval is not None:
+        settings.callback_progress_interval = callback_progress_interval
 
     try:
         result = run_pipeline(
@@ -155,6 +168,7 @@ def run_command(
             cookies_file=cookies,
             force_convert=force_convert,
             keep_temp=keep_temp,
+            notify_progress=callback_progress,
         )
     except Exception as exc:
         typer.secho(f"Error: {exc}", fg=typer.colors.RED, err=True)

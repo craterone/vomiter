@@ -66,3 +66,26 @@ def test_build_subtitle_segments_matches_schema() -> None:
         ],
         "type": "Speech",
     }
+
+
+def test_build_subtitle_segments_reports_progress() -> None:
+    raw_segments = [
+        _FakeSegment(start=0.0, end=2.5, text="First", words=[]),
+        _FakeSegment(start=2.5, end=10.0, text="Second", words=[]),
+    ]
+    reported: list[tuple[float, dict | None]] = []
+
+    build_subtitle_segments(
+        raw_segments,
+        duration=10.0,
+        on_progress=lambda pct, detail: reported.append((pct, detail)),
+    )
+
+    assert len(reported) == 2
+    assert reported[0][0] == 25.0
+    assert reported[0][1] == {
+        "segment_count": 1,
+        "audio_position": 2.5,
+        "audio_duration": 10.0,
+    }
+    assert reported[1][0] == 100.0

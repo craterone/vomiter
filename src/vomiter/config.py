@@ -51,7 +51,7 @@ class Settings(BaseSettings):
         description="普通流式下载分块大小（字节）",
     )
 
-    # 回调上传配置
+    # 回调上传与进度通知配置
     callback_timeout: float = Field(default=30.0, gt=0, description="回调请求超时时间（秒）")
     callback_max_retries: int = Field(default=3, ge=1, description="回调失败最大重试次数")
     callback_retry_backoff: float = Field(
@@ -60,3 +60,13 @@ class Settings(BaseSettings):
         description="回调重试指数退避基数（秒）",
     )
     callback_field_name: str = Field(default="file", description="回调上传文件的表单字段名")
+    callback_progress_timeout: float = Field(
+        default=10.0,
+        gt=0,
+        description="进度回调请求超时时间（秒）",
+    )
+    callback_progress_interval: float = Field(
+        default=2.0,
+        ge=0,
+        description="同阶段进度回调最小发送间隔（秒）",
+    )
