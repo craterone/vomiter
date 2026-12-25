@@ -20,6 +20,11 @@ app = typer.Typer(
 )
 
 
+@app.callback()
+def main() -> None:
+    """基于 yt-dlp、ffmpeg 和 faster-whisper 的字幕生成命令行工具。"""
+
+
 def _configure_logging(verbose: bool) -> None:
     """初始化日志级别与输出格式。"""
     level = logging.DEBUG if verbose else logging.INFO
