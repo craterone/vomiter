@@ -9,6 +9,14 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+def _default_models_dir() -> Path:
+    """获取默认模型缓存目录：优先指向项目根目录下的 models 目录。"""
+    candidate_root = Path(__file__).resolve().parents[2]
+    if (candidate_root / "pyproject.toml").is_file():
+        return candidate_root / "models"
+    return Path.cwd() / "models"
+
+
 class Settings(BaseSettings):
     """vomiter 运行时配置，支持通过 VOMITER_* 环境变量或 .env 文件覆盖。"""
 
@@ -27,8 +35,8 @@ class Settings(BaseSettings):
     whisper_beam_size: int = Field(default=5, ge=1, description="Beam search 宽度")
     whisper_vad_filter: bool = Field(default=True, description="是否开启 VAD 静音过滤")
     whisper_download_root: Optional[Path] = Field(
-        default=None,
-        description="模型缓存目录，为空时使用默认缓存路径",
+        default_factory=_default_models_dir,
+        description="模型缓存目录，默认存放在项目根目录的 models 目录",
     )
 
     # FFmpeg 可执行文件路径

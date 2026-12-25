@@ -28,3 +28,6 @@ htmlcov/
 # 临时输出目录
 tmp/
 output/
+
+# 模型缓存目录
+models/

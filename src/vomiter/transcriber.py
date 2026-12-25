@@ -102,16 +102,18 @@ def transcribe_audio(
     )
 
     try:
+        download_root: Optional[str] = None
+        if settings.whisper_download_root is not None:
+            resolved_root = settings.whisper_download_root.expanduser().resolve()
+            resolved_root.mkdir(parents=True, exist_ok=True)
+            download_root = str(resolved_root)
+
         model = WhisperModel(
             model_size_or_path=selected_model,
             device=settings.whisper_device,
             compute_type=settings.whisper_compute_type,
             cpu_threads=settings.whisper_cpu_threads,
-            download_root=(
-                str(settings.whisper_download_root)
-                if settings.whisper_download_root is not None
-                else None
-            ),
+            download_root=download_root,
         )
 
         logger.info("Transcribing audio file: %s", audio_path)
